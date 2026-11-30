@@ -150,7 +150,7 @@ th{font-family:'Jua';font-weight:400;color:var(--mut)}th.n{text-align:right}td.n
     <div>
       <div class="caps" aria-label="키보드 올림픽"><span class="cap">키</span><span class="cap">보</span><span class="cap">드</span><span class="cap">올</span><span class="cap">림</span><span class="cap">픽</span></div>
       <h1 style="font-size:clamp(32px,5vw,50px);line-height:1.05">산타 키보드 올림픽</h1>
-      <p class="sub">단계마다 13가지 종목이 무작위로 나와요. 13종목을 한 바퀴 다 돌기 전엔 같은 종목이 다시 안 나와요. 4단계마다 보너스 하트! 몇 단계까지 갈 수 있을까요?</p>
+      <p class="sub">단계마다 13가지 종목이 무작위로 나와요(1·2학년은 영어 빼고 12가지). 한 바퀴 다 돌기 전엔 같은 종목이 다시 안 나와요. 4단계마다 보너스 하트! 몇 단계까지 갈 수 있을까요?</p>
     </div>
     <svg class="medal" viewBox="0 0 240 260" aria-hidden="true">
       <path d="M70 0h40l30 110h-40z" fill="#e8414c"/><path d="M170 0h-40l-30 110h40z" fill="#2f9e6b"/>
@@ -184,7 +184,7 @@ th{font-family:'Jua';font-weight:400;color:var(--mut)}th.n{text-align:right}td.n
       <ul>
         <li><b>순위:</b> 클리어한 단계가 높은 순 → 같으면 점수 높은 순. 점수는 단계마다 빨리·정확하게 할수록 보너스가 붙어서 동점이 거의 안 나와요.</li>
         <li><b>학년군별 난이도:</b> 1·2학년(홈 키·낱말·쿠키 세기), 3·4학년(자모 전체·긴 낱말·덧뺄셈), 5·6학년(문장·구구단·두 자리 셈). 시상도 학년군별로 하세요.</li>
-        <li><b>종목 순서:</b> 13종목을 섞은 주머니에서 하나씩 꺼내요. 한 바퀴 다 돌아야 다시 섞어요. 실패하면 다음 종목으로 같은 단계에 다시 도전해요.</li>
+        <li><b>종목 순서:</b> 13종목(1·2학년은 영어 산타 편지를 뺀 12종목)을 섞은 주머니에서 하나씩 꺼내요. 한 바퀴 다 돌아야 다시 섞어요. 실패하면 다음 종목으로 같은 단계에 다시 도전해요.</li>
         <li><b>하트:</b> 3개로 시작, 4단계 클리어할 때마다 +1 (최대 5개).</li>
         <li><b>대회 코드:</b> 같은 코드를 넣으면 같은 학년군은 단계별 종목·문제가 똑같이 나와요. 결승전이나 동점자 재경기에 쓰세요.</li>
         <li><b>컴퓨터가 멈추면:</b> 같은 컴퓨터는 새로고침 후 첫 화면의 [이어하기]를 누르면 멈춘 단계부터 하트·점수 그대로 다시 해요(같은 종목·같은 문제가 나와서 새로고침으로 쉬운 문제를 고를 수 없어요). 컴퓨터가 아예 안 되면 경기 화면 위쪽의 <b>이어하기 코드</b>를 적어 다른 컴퓨터에서 입력하세요.</li>
@@ -403,7 +403,7 @@ const GAMES=[
    if(i===odd){k++;okE.textContent=k;sfx.ok();if(k>=R0){tm.stop();end(true,tm.left()*8-bad*10);return}deal()}
    else{bad++;obE.textContent=bad;sfx.bad();slots[i].classList.add('bad');later(()=>slots[i].classList.remove('bad'),220);if(bad>allow){tm.stop();end(false)}}};
  }},
-{id:'eng',name:'영어 산타 편지',ico:'💌',short:'영어 알파벳 타자',
+{id:'eng',name:'영어 산타 편지',ico:'💌',short:'영어 알파벳 타자 (3학년부터)',minGrp:1,
  how:()=>`영어 낱말을 <b>한 글자씩</b> 쳐요. 한/영 전환 안 해도 돼요!<br>다음에 칠 글자가 노랗게 빛나요.`,
  start(el,lv,gp){
   const W=[['ELF','HAT','TOY','BOX','JOY','RED','SKI','SUN','CAT','HUG'],['SNOW','STAR','BELL','GIFT','TREE','SOCK','CAKE','DEER','CANDY','MERRY','SANTA','LIGHT'],['MERRY CHRISTMAS','JINGLE BELLS','SANTA CLAUS','CANDY CANE','SNOWMAN','REINDEER','GINGERBREAD','WINTER BREAK','HAPPY NEW YEAR','HOLIDAY','STOCKING','SNOWFLAKE']][gp];
@@ -494,11 +494,12 @@ function resumeLive(){const L=loadLive();if(!L)return;Object.assign(S,{name:L.na
 function renderResume(){const L=loadLive(),box=$('#resumeBox');if(!L||L.hearts<1){box.hidden=true;return}
  box.innerHTML=`<div style="flex:1 1 260px"><h3 style="font-size:24px">멈춘 경기가 있어요</h3><div style="color:var(--mut)">${esc(L.name)} · ${esc(L.grade)}학년 · ${esc(L.stage)}단계 · ${'❤️'.repeat(Math.max(0,Math.min(5,L.hearts)))} · ${esc(L.score)}점</div></div><button class="btn gold" id="resBtn">이어하기</button><button class="btn ghost" id="dropBtn">지우고 새로 하기</button>`;
  box.hidden=false;$('#resBtn').onclick=resumeLive;$('#dropBtn').onclick=()=>{clearLive();renderResume()}}
-const bagOf=c=>{const r=mulberry(hash((S.code?`${S.code}|${S.grp}`:S.base)+'|bag|'+c)),a=GAMES.map(g=>g.id);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pool=()=>GAMES.filter(g=>!(g.minGrp>S.grp));
+const bagOf=c=>{const r=mulberry(hash((S.code?`${S.code}|${S.grp}`:S.base)+'|bag|'+c)),a=pool().map(g=>g.id);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function nextGame(){
  clean();S.over=true;$('#ain').innerHTML='';$('#tfill').style.width='100%';$('#tfill').classList.remove('hot');
  const seed=(S.code?`${S.code}|${S.grp}`:S.base)+`|${S.stage}|${S.played}`;
- saveLive();const n=GAMES.length,cy=Math.floor(S.played/n),bag=bagOf(cy);if(cy>0&&bag[0]===bagOf(cy-1)[n-1])[bag[0],bag[1]]=[bag[1],bag[0]];const g=GAMES.find(x=>x.id===bag[S.played%n]);
+ saveLive();const n=pool().length,cy=Math.floor(S.played/n),bag=bagOf(cy);if(cy>0&&bag[0]===bagOf(cy-1)[n-1])[bag[0],bag[1]]=[bag[1],bag[0]];const g=GAMES.find(x=>x.id===bag[S.played%n]);
  S.last=g.id;S.cur=g;S.rng=mulberry(hash(seed+'#'));hud();
  ov(`<div><div class="ico">${g.ico}</div><div class="big goldt">${g.name}</div><p>${g.how(S.grp)}</p><button class="btn gold" id="go">준비됐어요! (스페이스)</button></div>`);
  let started=false;const go=()=>{if(started)return;started=true;countdown()};
