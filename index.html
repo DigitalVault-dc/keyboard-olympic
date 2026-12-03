@@ -188,12 +188,17 @@ th{font-family:'Jua';font-weight:400;color:var(--mut)}th.n{text-align:right}td.n
         <li><b>하트:</b> 3개로 시작, 4단계 클리어할 때마다 +1 (최대 5개).</li>
         <li><b>대회 코드:</b> 같은 코드를 넣으면 같은 학년군은 단계별 종목·문제가 똑같이 나와요. 결승전이나 동점자 재경기에 쓰세요.</li>
         <li><b>컴퓨터가 멈추면:</b> 같은 컴퓨터는 새로고침 후 첫 화면의 [이어하기]를 누르면 멈춘 단계부터 하트·점수 그대로 다시 해요(같은 종목·같은 문제가 나와서 새로고침으로 쉬운 문제를 고를 수 없어요). 컴퓨터가 아예 안 되면 경기 화면 위쪽의 <b>이어하기 코드</b>를 적어 다른 컴퓨터에서 입력하세요.</li>
-        <li>기록은 이 컴퓨터(브라우저)에만 저장돼요. 결과 화면의 기록 카드를 보고 반 전체 순위를 정리하면 돼요.</li>
+        <li><b>구글 시트 기록:</b> 아래에 시트 주소가 있으면 경기 시작·단계마다·끝날 때 기록이 선생님 시트로 자동 전송돼요. 인터넷이 끊기면 모아 뒀다가 다시 보내요. 주소가 없으면 이 컴퓨터에만 저장돼요.</li>
       </ul>
       <div class="row" style="margin-top:6px">
         <div style="flex:1 1 220px"><label for="pcode">대회 코드 (선택)</label><input id="pcode" maxlength="16" placeholder="예: 결승전1" autocomplete="off"></div>
         <button class="btn ghost" id="clearBtn">이 컴퓨터 기록 지우기</button>
       </div>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:1 1 320px"><label for="sheetIn">기록 보낼 구글 시트 주소 (웹 앱 URL)</label><input id="sheetIn" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
+        <button class="btn ghost" id="sheetSave">저장</button><button class="btn ghost" id="sheetTest">시험 전송</button>
+      </div>
+      <p id="sheetMsg" style="color:var(--mut);font-size:15px;margin:6px 0 0"></p>
     </details>
   </div>
 
@@ -214,6 +219,7 @@ th{font-family:'Jua';font-weight:400;color:var(--mut)}th.n{text-align:right}td.n
 
 <section id="end" hidden>
   <div class="panel"><div class="card" id="endCard"></div>
+    <p id="sendState" style="margin:14px 0 0;font-size:17px"></p>
     <div class="row"><button class="btn gold" id="againBtn">다시 도전</button><button class="btn ghost" id="homeBtn">다음 선수 (처음으로)</button></div>
   </div>
   <div class="panel" id="endRank"></div>
@@ -469,9 +475,25 @@ const GAMES=[
  }}
 ];
 
+/* google sheet sender */
+const SHEET_URL='https://script.google.com/macros/s/AKfycby_5B9JNID_BR8PP7Cx5bKGNAC2K_C0nwmHZSpizK0dm8fWmT1agQzBJsM_28mCU-E/exec';
+const OUT='santaKO_outbox',SHK='santaKO_sheet';
+const sheetUrl=()=>{try{return localStorage.getItem(SHK)||SHEET_URL}catch(e){return SHEET_URL}};
+const loadOut=()=>{try{return JSON.parse(localStorage.getItem(OUT)||'[]')}catch(e){return[]}};
+const saveOut=b=>{try{localStorage.setItem(OUT,JSON.stringify(b))}catch(e){}};
+const same=(a,b)=>a.id===b.id&&a.status===b.status&&a.cleared===b.cleared&&a.score===b.score&&a.hearts===b.hearts;
+let flushing=false;
+function report(status){if(!sheetUrl()||!S.base)return;const rec={id:String(S.base).slice(0,40),name:S.name,grade:S.grade,group:GRP[S.grp],cleared:S.cleared,score:S.score,hearts:Math.max(0,S.hearts),status,code:S.code||'',started:S.started||Date.now()};
+ saveOut(loadOut().filter(r=>r.id!==rec.id).concat([rec]));flush()}
+async function flush(){const u=sheetUrl();if(!u||flushing){sendState();return}flushing=true;
+ try{for(const r of loadOut()){try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(r)});saveOut(loadOut().filter(x=>!same(x,r)))}catch(e){break}}}
+ finally{flushing=false;sendState()}}
+function sendState(){const el=document.getElementById('sendState');if(!el)return;if(!sheetUrl()){el.textContent='';return}const n=loadOut().length;el.textContent=n?`시트 전송 대기 ${n}건 · 인터넷 연결을 확인해 주세요`:'기록이 선생님 시트로 전송됐어요 ✓';el.style.color=n?'#ff9aa1':'#7dffb0'}
+setInterval(flush,15000);addEventListener('online',flush);
+
 /* live save + resume code */
 const LIVE='santaKO_live';
-const saveLive=()=>{try{localStorage.setItem(LIVE,JSON.stringify({name:S.name,grade:S.grade,code:S.code,stage:S.stage,hearts:S.hearts,score:S.score,cleared:S.cleared,tries:S.tries,played:S.played,base:S.base,last:S.last,at:Date.now()}))}catch(e){}};
+const saveLive=()=>{try{localStorage.setItem(LIVE,JSON.stringify({name:S.name,grade:S.grade,code:S.code,stage:S.stage,hearts:S.hearts,score:S.score,cleared:S.cleared,tries:S.tries,played:S.played,base:S.base,started:S.started,last:S.last,at:Date.now()}))}catch(e){}};
 const loadLive=()=>{try{return JSON.parse(localStorage.getItem(LIVE)||'null')}catch(e){return null}};
 const clearLive=()=>{try{localStorage.removeItem(LIVE)}catch(e){}};
 const B36=n=>n.toString(36).toUpperCase();
@@ -487,10 +509,10 @@ const hud=()=>{$('#hCode').textContent=makeCode();$('#hWho').textContent=`${S.na
 
 function begin(){
  S.name=($('#pname').value.trim()||'선수').slice(0,10);S.code=$('#pcode').value.trim();
- S.stage=1;S.hearts=3;S.score=0;S.cleared=0;S.tries=0;S.played=0;S.last='';S.base=Date.now()+':'+Math.random();launch();
+ S.stage=1;S.hearts=3;S.score=0;S.cleared=0;S.tries=0;S.played=0;S.last='';S.base=Date.now()+':'+Math.random();S.started=Date.now();launch();report('진행 중');
 }
 function launch(){S.grp=S.grade<=2?0:S.grade<=4?1:2;S.run++;show('game');nextGame()}
-function resumeLive(){const L=loadLive();if(!L)return;Object.assign(S,{name:L.name,grade:L.grade,code:L.code||'',stage:L.stage,hearts:L.hearts,score:L.score,cleared:L.cleared,tries:L.tries,played:L.played||0,base:L.base,last:L.last});launch()}
+function resumeLive(){const L=loadLive();if(!L)return;Object.assign(S,{name:L.name,grade:L.grade,code:L.code||'',stage:L.stage,hearts:L.hearts,score:L.score,cleared:L.cleared,tries:L.tries,played:L.played||0,base:L.base,started:L.started,last:L.last});launch()}
 function renderResume(){const L=loadLive(),box=$('#resumeBox');if(!L||L.hearts<1){box.hidden=true;return}
  box.innerHTML=`<div style="flex:1 1 260px"><h3 style="font-size:24px">멈춘 경기가 있어요</h3><div style="color:var(--mut)">${esc(L.name)} · ${esc(L.grade)}학년 · ${esc(L.stage)}단계 · ${'❤️'.repeat(Math.max(0,Math.min(5,L.hearts)))} · ${esc(L.score)}점</div></div><button class="btn gold" id="resBtn">이어하기</button><button class="btn ghost" id="dropBtn">지우고 새로 하기</button>`;
  box.hidden=false;$('#resBtn').onclick=resumeLive;$('#dropBtn').onclick=()=>{clearLive();renderResume()}}
@@ -517,7 +539,7 @@ function end(ok,bonus=0){
   ov(`<div><div class="ico">🏅</div><div class="big goldt">성공!</div><p>+${pts}점 · 다음은 ${S.stage}단계${extra}</p></div>`)}
  else{S.hearts--;S.tries++;sfx.lose();
   ov(`<div><div class="ico">${S.hearts>0?'💔':'🎄'}</div><div class="big red">${S.hearts>0?'아쉬워요!':'경기 끝!'}</div><p>${S.hearts>0?`하트가 ${S.hearts}개 남았어요. ${S.stage}단계 다시 도전!`:'멋지게 달렸어요. 기록을 확인해요!'}</p></div>`)}
- hud();setTimeout(()=>{if(run!==S.run)return;S.hearts>0?nextGame():finishAll()},1700);
+ hud();if(S.hearts>0)report('진행 중');setTimeout(()=>{if(run!==S.run)return;S.hearts>0?nextGame():finishAll()},1700);
 }
 
 /* records */
@@ -536,10 +558,10 @@ function rankHTML(gp,meT){
 function mountRank(sel,gp,meT){const box=$(sel);box.innerHTML=rankHTML(gp,meT);box.querySelectorAll('[data-gp]').forEach(b=>b.onclick=()=>mountRank(sel,+b.dataset.gp,meT))}
 function finishAll(){
  S.run++;clean();S.over=true;ov(null);
- clearLive();const rec={name:S.name,grade:S.grade,cleared:S.cleared,score:S.score,t:Date.now()};const l=load();l.push(rec);save(l);
+ report(S.hearts>0?'중간에 그만':'완료');clearLive();const rec={name:S.name,grade:S.grade,cleared:S.cleared,score:S.score,t:Date.now()};const l=load();l.push(rec);save(l);
  const pos=sorted(S.grp).findIndex(r=>r.t===rec.t);
  $('#endCard').innerHTML=`<div class="m">${MED[pos]||'🎖️'}</div><div><span class="title">${titleOf(S.cleared)}</span><div class="big">${esc(S.name)} 선수 <span class="goldt">${S.cleared}단계</span> 클리어</div><p style="font-size:21px;margin:8px 0 0">${S.grade}학년 · 점수 <b class="goldt">${S.score}점</b> · ${GRP[S.grp]} 중 이 컴퓨터 <b>${pos+1}위</b>${S.code?` · 대회 코드 ${esc(S.code)}`:''}</p></div>`;
- mountRank('#endRank',S.grp,rec.t);show('end');sfx.win();
+ mountRank('#endRank',S.grp,rec.t);show('end');sendState();sfx.win();
 }
 
 /* home */
@@ -548,13 +570,20 @@ $('#grades').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;S.gra
 $('#gameList').innerHTML=GAMES.map(g=>`<div class="gcard"><span class="e">${g.ico}</span><div><b>${g.name}</b><small>${g.short}</small></div></div>`).join('');
 $('#startBtn').onclick=begin;
 $('#rcodeBtn').onclick=()=>{const d=readCode($('#rcode').value);if(!d){$('#rmsg').textContent='코드를 다시 확인해 주세요';return}if(!$('#pname').value.trim()){$('#rmsg').textContent='위에 이름을 먼저 넣어 주세요';$('#pname').focus();return}
- $('#rmsg').textContent='';Object.assign(S,d,{name:$('#pname').value.trim().slice(0,10),code:$('#pcode').value.trim(),cleared:d.stage-1,tries:0,played:0,last:'',base:Date.now()+':'+Math.random()});$('#rcode').value='';launch()};
+ $('#rmsg').textContent='';Object.assign(S,d,{name:$('#pname').value.trim().slice(0,10),code:$('#pcode').value.trim(),cleared:d.stage-1,tries:0,played:0,last:'',base:Date.now()+':'+Math.random(),started:Date.now()});$('#rcode').value='';launch();report('이어하기')};
 $('#pname').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)begin()};
 $('#againBtn').onclick=begin;
 $('#homeBtn').onclick=()=>{$('#pname').value='';show('home');renderResume();mountRank('#homeRank',grpOf(S.grade));$('#pname').focus()};
 $('#quitBtn').onclick=()=>{S.over=true;finishAll()};
 $('#fsBtn').onclick=()=>{try{const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen()).catch(()=>{})}catch(e){}};
 $('#sndBtn').onclick=e=>{S.sound=!S.sound;e.target.textContent=S.sound?'소리 켜짐':'소리 꺼짐'};
+$('#sheetIn').value=sheetUrl();
+const shMsg=t=>$('#sheetMsg').textContent=t;
+shMsg(sheetUrl()?'시트 전송이 켜져 있어요.':'시트 주소가 없어요. 기록은 이 컴퓨터에만 저장돼요.');
+$('#sheetSave').onclick=()=>{const v=$('#sheetIn').value.trim();if(v&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)){shMsg('주소 모양이 달라요. https://script.google.com/macros/s/…/exec 로 끝나는 주소를 넣어 주세요.');return}try{v?localStorage.setItem(SHK,v):localStorage.removeItem(SHK)}catch(e){}shMsg(v?'저장했어요. 이 컴퓨터는 이제 시트로 기록을 보내요.':'지웠어요.')};
+$('#sheetTest').onclick=async()=>{const u=$('#sheetIn').value.trim()||sheetUrl();if(!u){shMsg('먼저 주소를 넣어 주세요.');return}shMsg('보내는 중…');
+ try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:'test-'+Date.now(),name:'시험 전송',grade:0,group:'시험',cleared:0,score:0,hearts:0,status:'시험',code:'',started:Date.now()})});shMsg('보냈어요. 구글 시트 [기록] 탭에 "시험 전송" 줄이 생겼는지 확인해 주세요.')}catch(e){shMsg('보내지 못했어요. 인터넷이나 학교 보안망을 확인해 주세요.')}};
+flush();
 let armed=false;$('#clearBtn').onclick=e=>{if(!armed){armed=true;e.target.textContent='한 번 더 누르면 모두 지워져요';setTimeout(()=>{armed=false;e.target.textContent='이 컴퓨터 기록 지우기'},3000);return}save([]);armed=false;e.target.textContent='지웠어요';mountRank('#homeRank',grpOf(S.grade))};
 addEventListener('keydown',e=>{if(!S.key)return;if(e.target.tagName==='INPUT')return;S.key(e)});
 addEventListener('keyup',e=>{if(S.keyup)S.keyup(e)});
